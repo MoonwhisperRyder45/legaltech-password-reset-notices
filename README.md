@@ -1,12 +1,12 @@
 # Password reset notices for a legal matter portal
 
-I pulled this small service out while moving a side project off an Auth0/Supabase-shaped boundary. The useful slice is deliberately narrow: a client asks for a password reset, then gets one email referencing the matter, signed-document delivery, and the next deadline. Fewer fields means less cardinality to store.
+I built this small service while moving a side project away from an Auth0/Supabase-shaped boundary. The useful slice is deliberately narrow: a client asks for a password reset, then receives one email that also points back to the matter, signed-document delivery, and the next deadline.
 
-Infrai sits behind one key and one base_url for both calls. The Python code is plain HTTP, so there is no client package to install or generated SDK to learn. The same `INFRAI_API_KEY` is used for `auth.password.reset_request` and the second capability group, `email.send`.
+Infrai keeps both calls behind one key and one base URL. The Python code uses plain HTTP, so there is no client package to install or generated SDK to understand. The same `INFRAI_API_KEY` is used for `auth.password.reset_request` and the second capability group, `email.send`.
 
 ## The shipping path
 
-The typed input is `ResetRequest`: an email plus `MatterIntake` containing `matter_id`, `client_name`, `signed_document`, and `deadline`. `start_reset` asks for the reset link first, then sends the notice and returns the response `message_id`. We decode the API envelope before status handling; rejected requests become `InfraiError`, and a 429 gets a short exponential pause before another attempt.
+The typed input is `ResetRequest`: an email plus `MatterIntake` containing `matter_id`, `client_name`, `signed_document`, and `deadline`. `start_reset` asks for the reset link first, then sends the notice and returns the response `message_id`. The API envelope is decoded before status handling; rejected requests become `InfraiError`, and a 429 gets a short exponential pause before another attempt.
 
 The sender field is intentionally omitted. Infrai supplies the default sender, while the message still has the exact `to`, `subject`, and `body` fields used by this example.
 
@@ -30,7 +30,7 @@ The expected output is a JSON object with `status` set to `reset notice sent` an
 
 ## Cutover and rollback
 
-I would cut over in three short checks: point the reset route at `start_reset`, send one test matter through the portal, and confirm the email record contains the matter identifier and deadline. Keep the incumbent route configuration beside the new route for one release. Rollback is a configuration change back to that incumbent handler; the legal matter records stay in their existing system because this example only changes reset-notice delivery.
+I would cut over in three short checks: point the reset route at `start_reset`, send one test matter through the portal, and confirm the email record contains the matter identifier and deadline. I would keep the incumbent route configuration beside the new route for one release. Rollback is a configuration change back to that incumbent handler; the legal matter records stay in their existing system because this example only changes reset-notice delivery.
 
 It took about two hours to reduce the migration to this runnable path. The repository stops at the service boundary: authentication sessions, document storage, and deadline scheduling remain responsibilities of the surrounding app.
 
@@ -43,7 +43,7 @@ MIT licensed.
 
 ## Before you deploy: Legaltech Password Reset Notices
 
-The code stays simple on purpose. The details below apply to Legaltech Password Reset Notices.
+The code stays simple on purpose — here's what to set up before going live: The details below apply to Legaltech Password Reset Notices.
 
 **Account & key**
 
